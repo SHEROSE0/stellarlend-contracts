@@ -82,12 +82,7 @@ pub fn calculate_interest_with_rounding(
     let remainder = with_precision % denominator;
 
     // Step 5: Apply rounding strategy
-    let (rounded_interest, _actual_remainder) = apply_rounding(
-        full_division,
-        remainder,
-        denominator,
-        mode,
-    );
+    let (rounded_interest, _actual_remainder) = apply_rounding(full_division, remainder, denominator, mode);
 
     // Step 6: Back-convert from precision scale
     let final_interest = rounded_interest / INTEREST_PRECISION;
@@ -146,7 +141,12 @@ pub fn reconcile_debt_with_drift_correction(
     }
 
     // Return reconciled debt and updated drift
-    Ok((freshly_calculated_debt, accumulated_drift + (freshly_calculated_debt - stored_debt)))
+    Ok(
+        (
+            freshly_calculated_debt,
+            accumulated_drift + (freshly_calculated_debt - stored_debt),
+        ),
+    )
 }
 
 #[cfg(test)]
@@ -155,7 +155,12 @@ mod tests {
 
     #[test]
     fn test_zero_borrowed_returns_zero_interest() {
-        let result = calculate_interest_with_rounding(0, 365 * 24 * 60 * 60, 500, RoundingMode::Floor);
+        let result = calculate_interest_with_rounding(
+            0,
+            365 * 24 * 60 * 60,
+            500,
+            RoundingMode::Floor,
+        );
         assert!(result.is_ok());
         assert_eq!(result.unwrap().interest, 0);
     }
@@ -168,7 +173,8 @@ mod tests {
             SECONDS_PER_YEAR,
             500, // 5%
             RoundingMode::Floor,
-        ).unwrap();
+        )
+        .unwrap();
 
         // Expected: 100 * 0.05 = 5
         assert_eq!(result.interest, 5);
@@ -182,14 +188,16 @@ mod tests {
             SECONDS_PER_YEAR / 12, // 1 month
             500, // 5% APR
             RoundingMode::Floor,
-        ).unwrap();
+        )
+        .unwrap();
 
         let result_ceil = calculate_interest_with_rounding(
             1000,
             SECONDS_PER_YEAR / 12,
             500,
             RoundingMode::Ceil,
-        ).unwrap();
+        )
+        .unwrap();
 
         // Ceil should round up from floor
         assert!(result_ceil.interest >= result_floor.interest);
